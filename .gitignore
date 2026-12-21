@@ -1,0 +1,31 @@
+﻿# Build outputs
+bin/
+obj/
+*.exe
+*.pdb
+*.dll
+
+# Release packages
+*.zip
+
+# Generated screenshots
+/dashboard.png
+/all.png
+/card*.png
+/concerts.png
+/popup.png
+/rare.png
+/spawns.png
+
+# Temporary logs
+*.log
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+appsettings.local.json
+
+# IDE files
+.vs/
+.vscode/
