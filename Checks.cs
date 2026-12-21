@@ -29,10 +29,22 @@ class Checks {
      real+=replay.RareTransitions;
    }
    Console.WriteLine("Replay: "+real+" rare starts, "+alarms+" alerts. "+nulls+" NULL entries, "+nullAlarms+" separate NULL alerts.");
-   Expect(real==alarms,"one alarm per rare transition");
+   Expect(alarms<=real,"at most one alarm per rare transition");
    var d=Directory.CreateDirectory(Path.Combine(Environment.CurrentDirectory,"fixture-"+Guid.NewGuid().ToString("N")));
    string f=Path.Combine(d.FullName,"live_Player_1.log");
    try {
+    var quiet=new Radar(d.FullName);
+    quiet.Accept(new Signal("WINDY",t)); Expect(quiet.TakeAlert(t)==null && quiet.Timeline.Count==1,"ordinary biome is quiet but recorded");
+    quiet.Accept(new Signal("NULL",t.AddSeconds(1))); Expect(quiet.TakeAlert(t.AddSeconds(1))!=null,"first rare alert");
+    quiet.Accept(new Signal("NORMAL",t.AddSeconds(2))); quiet.Accept(new Signal("NULL",t.AddSeconds(60)));
+    Expect(quiet.TakeAlert(t.AddSeconds(60))==null && quiet.Current.Name=="NULL" && quiet.Timeline[0].Name=="NULL","repeat suppressed but detection retained");
+    Expect(quiet.TakeAlert(t.AddMilliseconds(60500))==null,"suppressed alert is not delayed");
+    quiet.Accept(new Signal("GLITCHED",t.AddMilliseconds(60500))); Expect(quiet.TakeAlert(t.AddMilliseconds(60500))!=null,"different biome is not suppressed");
+    quiet.Accept(new Signal("NULL",t.AddSeconds(61))); Expect(quiet.TakeAlert(t.AddSeconds(61))!=null,"same biome alerts at 60 seconds");
+    var disabled=new Radar(d.FullName); disabled.Enabled[0]=false; disabled.Accept(new Signal("NULL",t));
+    Expect(disabled.TakeAlert(t)==null,"disabled rare alert is quiet");
+    disabled.Accept(new Signal("NORMAL",t.AddSeconds(1))); disabled.Enabled[0]=true; disabled.Accept(new Signal("NULL",t.AddSeconds(2)));
+    Expect(disabled.TakeAlert(t.AddSeconds(2))!=null,"disabled alert does not start cooldown");
     r=new Radar(d.FullName);File.WriteAllText(f,Log(t.AddSeconds(-200),"NULL")+Log(t.AddSeconds(-90),"NORMAL")+Log(t,"WINDY"));
     r.Poll(t);Expect(r.Current.Name=="WINDY"&&r.TakeAlert(t)==null,"no historic or regular alerts");
     var l=Log(t.AddSeconds(2),"NULL");

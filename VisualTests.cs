@@ -65,6 +65,19 @@ namespace SolWatch {
                     Verify(gallery.Controls.OfType<Button>().Count()==13,"silent gallery renders all thirteen choices");
                 }
             }
+            var radar = new Radar(null);
+            radar.Enabled[1] = false;
+            radar.Timeline.Add(new Signal(Radar.Targets[1], DateTime.UtcNow));
+            using (var cards = new Watch.BiomeCards(radar, null)) {
+                cards.StartPosition = FormStartPosition.Manual; cards.Location = new Point(-12000,-12000); cards.ShowInTaskbar = false;
+                cards.Show(); Application.DoEvents();
+                var art = cards.Controls.OfType<Scene>().Single();
+                foreach (string name in Radar.Targets) { cards.Controls.OfType<Button>().Single(b => b.Text == name).PerformClick(); Verify(art.Subject == name, "card selection " + name); Paint(cards); }
+                cards.Controls.OfType<Button>().Single(b => b.Text == Radar.Targets[1]).PerformClick();
+                Verify(cards.Controls.OfType<Label>().Single(l => l.Left == 296 && l.Top == 380).Text == "Disabled", "card alert state");
+                Verify(cards.Controls.OfType<Label>().Single(l => l.Left == 34 && l.Top == 440).Text == "1", "card local history count");
+                Verify(cards.Controls.OfType<Label>().Single(l => l.Left == 34 && l.Top == 380).Text == Style.Clock(Radar.Seconds[1]), "card timer");
+            }
         }
     }
 }

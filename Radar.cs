@@ -129,10 +129,16 @@ namespace SolWatch {
             if(i<0) return 0;
             return Math.Max(0, Math.Min(Seconds[i], (int)Math.Ceiling((Current.At.AddSeconds(Seconds[i])-now).TotalSeconds)));
         }
+        readonly DateTime[] lastAlertAt = new DateTime[Targets.Length];
         public Signal TakeAlert(DateTime now) {
             if(fired || Remaining(now)==0 || Current.At>now.AddSeconds(2)) return null;
             fired=true;
-            return Enabled[Array.IndexOf(Targets,Current.Name)] ? Current : null;
+            int i=Array.IndexOf(Targets,Current.Name);
+            if(!Enabled[i]) return null;
+            // Suppress repeat alerts for this biome without changing detection or history.
+            if(lastAlertAt[i]!=DateTime.MinValue && now>=lastAlertAt[i] && (now-lastAlertAt[i]).TotalSeconds<60) return null;
+            lastAlertAt[i]=now;
+            return Current;
         }
 
         // Tail bounded portions of recent Player logs. A new Player file is discovered after a rejoin.

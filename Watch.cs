@@ -287,8 +287,12 @@ namespace SolWatch {
             Controls.Add(status);
             scene=new Scene{Bounds=new Rectangle(22,71,514,140)};
             Controls.Add(scene);
-            Style.Label(this,"Rare biomes",20,218,247,32,19,Style.Text,true);
-            info=Style.Label(this,"",300,219,236,32,12,Style.Muted);info.TextAlign=ContentAlignment.MiddleRight;
+            Style.Label(this,"Rare biomes",20,218,220,32,19,Style.Text,true);
+            BiomeCards cards = null;
+            var cardsButton = Style.Button(this, "Biome cards", 245, 215, 125, 30, false);
+            cardsButton.Click += delegate { if (cards==null || cards.IsDisposed) { cards=new BiomeCards(radar, Icon); cards.Show(this); } else { cards.WindowState=FormWindowState.Normal; cards.Activate(); } };
+
+            info=Style.Label(this,"",380,219,156,32,12,Style.Muted);info.TextAlign=ContentAlignment.MiddleRight;
             string[] prefs=new string[0];try{ if(!preview && File.Exists(Prefs))prefs=File.ReadAllLines(Prefs);}catch{}
             Style.Motion=prefs.Contains("motion=on")||(!prefs.Contains("motion=off")&&Style.Motion);
             for(int i=0;i<switches.Length;i++){
@@ -479,7 +483,57 @@ namespace SolWatch {
             for(int i=0;i<3;i++)if(history[i]!=null&&history[i].Text!=""&&!history[i].Text.StartsWith("No "))
                 Style.Glyph(g,history[i].Text,33,509+i*25,history[i].ForeColor);
         }
-    }
+        internal sealed class BiomeCards : NightForm
+        {
+            readonly Radar source;
+            readonly Scene artwork;
+            readonly Button[] choices = new Button[Radar.Targets.Length];
+            readonly Label duration, alerts, sightings, last;
+            readonly System.Windows.Forms.Timer refresh = new System.Windows.Forms.Timer { Interval = 1000 };
+            int selected;
+            public BiomeCards(Radar radar, Icon icon) {
+                source = radar; Icon = icon; Text = "Biome cards | SolWatch";
+                AutoScaleMode = AutoScaleMode.None; ClientSize = new Size(558, 512);
+                BackColor = Style.Bg; ForeColor = Style.Text; FormBorderStyle = FormBorderStyle.FixedSingle;
+                MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; DoubleBuffered = true;
+                Style.Label(this, "BIOME CARDS", 22, 18, 300, 30, 22, Style.Text, true);
+                Style.Label(this, "Select a rare biome to explore", 22, 49, 500, 22, 13, Style.Muted);
+                for (int i=0; i<choices.Length; i++) { int index=i; choices[i]=Style.Button(this, Radar.Targets[i], 22+(i%2)*262, 80+(i/2)*40, 252, 34, false); choices[i].Click+=delegate { SelectCard(index); }; }
+                artwork = new Scene { Bounds = new Rectangle(22, 205, 514, 140), Running = false };
+                Controls.Add(artwork);
+                Style.Label(this, "SOLWATCH TIMER", 34, 360, 225, 18, 11, Style.Muted);
+                duration = Style.Label(this, "", 34, 380, 225, 25, 18, Style.Text, true);
+                Style.Label(this, "ALERTS", 296, 360, 225, 18, 11, Style.Muted);
+                alerts = Style.Label(this, "", 296, 380, 225, 25, 18, Style.Text, true);
+                Style.Label(this, "LOCAL HISTORY ENTRIES", 34, 420, 225, 18, 11, Style.Muted);
+                sightings = Style.Label(this, "", 34, 440, 225, 25, 18, Style.Text, true);
+                Style.Label(this, "LAST RECORDED", 296, 420, 225, 18, 11, Style.Muted);
+                last = Style.Label(this, "", 296, 440, 225, 25, 15, Style.Text, true);
+                Style.Label(this, "Local history: up to 1,000 recognized transitions", 22, 482, 514, 20, 11, Style.Muted);
+                refresh.Tick += delegate { UpdateStats(); }; refresh.Start(); SelectCard(0);
+
+            }
+            internal void SelectCard(int index) {
+                selected = index;
+                for (int i=0; i<choices.Length; i++) { choices[i].BackColor=i==index?Style.Mint:Style.Card; choices[i].ForeColor=i==index?Style.Bg:Style.Text; choices[i].Invalidate(); }
+                artwork.Subject = Radar.Targets[index]; artwork.Kicker = "RARE BIOME / CARD";
+                artwork.Caption = "A closer look"; artwork.Clock = ""; artwork.Redraw();
+                UpdateStats();
+
+            }
+            void UpdateStats() {
+                string name = Radar.Targets[selected];
+                duration.Text = Style.Clock(Radar.Seconds[selected]);
+                alerts.Text = source.Enabled[selected] ? "Enabled" : "Disabled";
+                var entries = source.Timeline.Where(s => s.Name == name).ToList();
+                sightings.Text = entries.Count.ToString();
+                last.Text = entries.Count == 0 ? "No entry yet" : entries[0].At.ToLocalTime().ToString("MMM d, yyyy  h:mm tt");
+
+            }
+            protected override void OnPaintBackground(PaintEventArgs e) { base.OnPaintBackground(e); e.Graphics.SmoothingMode=SmoothingMode.AntiAlias; for (int y=357; y<=417; y+=60) for (int x=22; x<=284; x+=262) Style.Box(e.Graphics, new RectangleF(x,y,252,54), 10, Style.Card, Style.Border); }
+            protected override void Dispose(bool disposing) { if (disposing) refresh.Dispose(); base.Dispose(disposing); }
+
+        }}
     static class App {
         [DllImport("user32.dll")]static extern bool SetProcessDPIAware();
         static void Shot(Form form,string file) {
@@ -497,6 +551,7 @@ namespace SolWatch {
                 try {
                     using(var w=new Watch(true)) {
                         Shot(w,"dashboard.png");
+                        using (var c=new Watch.BiomeCards(w.Source,w.Icon)) { for (int i=0; i<Radar.Targets.Length; i++) { c.SelectCard(i); Shot(c,"card"+i+".png"); } }
                         using(var h=new BiomeHistory(w.Source,w.Icon)){
                             Shot(h,"spawns.png");
                             h.SelectView(1);Shot(h,"rare.png");
