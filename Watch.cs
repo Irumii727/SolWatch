@@ -280,10 +280,10 @@ namespace SolWatch {
             AutoScaleMode=AutoScaleMode.None;
             ClientSize=new Size(558,724); DoubleBuffered=true;
             BackColor=Style.Bg; ForeColor=Style.Text; FormBorderStyle=FormBorderStyle.FixedSingle;
-            MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen; Text="SolWatch   •   Irumii    /    0.5.0";
+            MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen; Text="Discord: @irumiiiiii (with 6 \"i\" incase you're wondering)";
             Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            Style.Label(this,"SOL'S RNG   /   IRUMII",73,39,270,23,12,Style.Muted);
-            status=new FeedLight{Text="STARTING",Bounds=new Rectangle(380,21,155,32),Font=Style.Mono(13),ForeColor=Style.Mint,BackColor=Style.Bg};
+            Style.Label(this,"SOL'S RNG   /   Made by Irumii with love and care <3",73,39,430,23,12,Style.Muted);
+            status=new FeedLight{Text="STARTING",Bounds=new Rectangle(380,13,155,22),Font=Style.Mono(13),ForeColor=Style.Mint,BackColor=Style.Bg};
             Controls.Add(status);
             scene=new Scene{Bounds=new Rectangle(22,71,514,140)};
             Controls.Add(scene);
